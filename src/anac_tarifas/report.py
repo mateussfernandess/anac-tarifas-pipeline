@@ -30,7 +30,24 @@ th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--grid)}
 th:first-child,td:first-child{text-align:left}th{color:var(--text-secondary);font-weight:500}
 details summary{cursor:pointer;color:var(--text-secondary);font-size:.85rem;margin-top:8px}
 .note{color:var(--text-secondary);font-size:.8rem}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.head .sub{margin:0}.head>div:first-child{flex:1 1 560px}
+.recorte{background:var(--surface-1);border:2px solid var(--series-1);border-radius:10px;padding:8px 16px;
+text-align:right}
+.recorte .label{display:block;color:var(--text-secondary);font-size:.72rem;text-transform:uppercase;
+letter-spacing:.06em}
+.recorte strong{font-size:1.35rem;white-space:nowrap}
 """
+
+MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
+def periodo_label(competencias: pd.Series) -> str:
+    """Rótulo do recorte temporal, ex.: 'jan/2024 – mar/2024' (ou 'jan/2024' se for um mês só)."""
+    datas = pd.to_datetime(competencias)
+    ini, fim = datas.min(), datas.max()
+    fmt = lambda d: f"{MESES[d.month - 1]}/{d.year}"  # noqa: E731
+    return fmt(ini) if (ini.year, ini.month) == (fim.year, fim.month) else f"{fmt(ini)} – {fmt(fim)}"
 
 
 def brl(v: float) -> str:
@@ -109,13 +126,16 @@ def render(clean_df: pd.DataFrame, aggs: dict[str, pd.DataFrame], source_label: 
             "tarifa_min": brl, "tarifa_max": brl, "pct": lambda v: f"{v:.1f}%"}
 
     gerado = datetime.now().strftime("%d/%m/%Y %H:%M")
+    recorte = html.escape(periodo_label(clean_df["competencia"]))
     return f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tarifas aéreas domésticas — painel</title><style>{CSS}</style></head>
+<title>Tarifas aéreas domésticas — {recorte}</title><style>{CSS}</style></head>
 <body class="viz-root"><div class="wrap">
+<div class="head"><div>
 <h1>✈️ Tarifas aéreas domésticas</h1>
 <p class="sub">Fonte: {html.escape(source_label)} · Estatísticas ponderadas por assentos · Gerado em {gerado}</p>
+</div><div class="recorte"><span class="label">Recorte</span><strong>{recorte}</strong></div></div>
 <div class="kpis">{kpi_html}</div>
 <div class="grid2">
   <div class="card"><h2>Tarifa média ponderada por mês</h2>

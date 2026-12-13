@@ -1,10 +1,20 @@
-# ✈️ anac-tarifas-pipeline
+# ✈️ Quanto custa voar no Brasil? — pipeline de tarifas da ANAC
 
-Pipeline de dados e painel analítico com os **microdados públicos de tarifas aéreas domésticas comercializadas**, publicados pela ANAC (Agência Nacional de Aviação Civil) no portal de dados abertos.
+A ANAC publica, todo mês, **cada tarifa aérea doméstica vendida no país**. É um dado público excelente e pouco usado: meio milhão de linhas por mês, em CSV `latin-1` com vírgula decimal, e uma pegadinha no formato: **cada linha não é uma passagem, é "N assentos vendidos a R$ X"**. Uma média simples sobre esse arquivo mistura uma tarifa vendida 1 vez com outra vendida 300 vezes como se pesassem igual, e o número que sai não corresponde a nada.
 
-O projeto baixa os arquivos mensais, limpa e normaliza os registros com **pandas**, calcula agregados com **SQL no DuckDB** (média e mediana **ponderadas por assentos**) e gera um **painel HTML estático**, autocontido, sem servidor e sem JavaScript.
+Este projeto transforma os microdados num número em que dá para confiar: baixa os arquivos mensais, limpa e tipa com **pandas**, agrega com **SQL no DuckDB** (média e mediana **ponderadas por assento**) e entrega um **painel HTML estático**, com o recorte temporal sempre visível no topo.
 
-> Recorte de exemplo (jan–mar/2024, dados reais da ANAC): ~1,5 milhão de linhas e ~6,8 milhões de assentos processados em menos de 15 segundos num notebook.
+![Painel gerado com os microdados públicos da ANAC, recorte jan/2024 – mar/2024](docs/painel-anac-2024T1.png)
+
+> **Recorte da imagem: jan/2024 – mar/2024**, dados reais e públicos da ANAC. São 1.522.691 linhas válidas e 6.787.353 assentos, com tarifa média ponderada de **R$ 609,55**. Depois do download (~48 MB), o processamento leva cerca de 10 s num notebook.
+
+### 🧭 Decisões de arquitetura
+
+- **Ponderar por assento, sempre.** Média e mediana são calculadas sobre assentos, não sobre linhas. A mediana ponderada sai em SQL, com soma acumulada (window function), e os testes conferem os valores calculados à mão.
+- **DuckDB em vez de um banco servidor.** O volume é de alguns milhões de linhas por trimestre: cabe num arquivo `.duckdb` local, roda em segundos e não exige infraestrutura nenhuma para quem clonar o repositório.
+- **Painel estático, sem servidor e sem JavaScript.** Um único HTML que abre em qualquer navegador, pode ir anexado num e-mail e não quebra daqui a dois anos por causa de uma dependência de front-end.
+- **Desconfiar da fonte.** O endereço antigo da ANAC passou a devolver uma página de aviso em HTML no lugar do CSV. O download confere o cabeçalho e falha com uma mensagem clara, em vez de processar lixo em silêncio.
+- **Rodar sem internet.** Um gerador sintético no mesmo schema (empresas fictícias, painel marcado "AMOSTRA SINTÉTICA") serve para testes, CI e demonstração offline.
 
 ---
 
@@ -163,6 +173,7 @@ anac-tarifas-pipeline/
 │   ├── raw/             # CSVs baixados/gerados (ignorado no git)
 │   └── processed/       # tarifas.duckdb + agg_*.csv (ignorado no git)
 ├── reports/             # painel.html (ignorado no git)
+├── docs/                # screenshot do painel usada no README
 ├── .env.example
 ├── pyproject.toml
 ├── requirements.txt
