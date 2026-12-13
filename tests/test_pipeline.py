@@ -34,3 +34,20 @@ def test_cli_run_sintetico_ponta_a_ponta(tmp_path, monkeypatch):
     html = out.read_text(encoding="utf-8")
     assert "Tarifas aéreas domésticas" in html and "AMOSTRA SINTÉTICA" in html
     assert (tmp_path / "data" / "processed" / "tarifas.duckdb").exists()
+
+
+def test_periodo_label_destaca_recorte():
+    import pandas as pd
+    from anac_tarifas.report import periodo_label
+
+    assert periodo_label(pd.Series(["2024-03-01", "2024-01-01", "2024-02-01"])) == "jan/2024 – mar/2024"
+    assert periodo_label(pd.Series(["2023-12-01", "2024-01-01"])) == "dez/2023 – jan/2024"
+    assert periodo_label(pd.Series(["2024-07-01", "2024-07-01"])) == "jul/2024"
+
+
+def test_painel_mostra_recorte_no_cabecalho(tmp_path, monkeypatch):
+    monkeypatch.setenv("ANAC_DATA_DIR", str(tmp_path / "data"))
+    out = tmp_path / "painel.html"
+    assert cli.main(["run", "--fonte", "sintetico", "--meses", "1-2", "--linhas", "200", "--saida", str(out)]) == 0
+    html = out.read_text(encoding="utf-8")
+    assert '<div class="recorte"><span class="label">Recorte</span><strong>jan/2024 – fev/2024</strong>' in html
